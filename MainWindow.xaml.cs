@@ -27,7 +27,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// 根据屏幕工作区动态设置窗口大小（与原 WinForms 版本的计算方式一致：
-    /// 高 DPI 下宽高按比例自动递增，宽度上限 50%、高度上限 85%）
+    /// 高 DPI 下宽高按比例自动递增，宽度上限 50%、高度上限 85%），
+    /// 并重新居中到屏幕（Loaded 时修改宽高后 CenterScreen 不会自动生效）
     /// </summary>
     private void ApplyInitialSize()
     {
@@ -42,6 +43,10 @@ public partial class MainWindow : Window
 
         MinWidth = workArea.Width * Math.Min(0.42, 0.3 * (1 + (dpiScale - 1) * 0.35));
         MinHeight = workArea.Height * Math.Min(0.4, 0.3 * (1 + (dpiScale - 1) * 0.2));
+
+        // 调整尺寸后重新居中到屏幕工作区
+        Left = workArea.Left + (workArea.Width - Width) / 2;
+        Top = workArea.Top + (workArea.Height - Height) / 2;
     }
 
     /// <summary>
