@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net8.0-windows</TargetFramework>
+        <Nullable>enable</Nullable>
+        <UseWPF>true</UseWPF>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <ApplicationIcon>app.ico</ApplicationIcon>
+        <PublishSingleFile>true</PublishSingleFile>
+        <!-- 原生库也打进单文件，否则单独复制 exe 到其他位置会因缺少 WPF 原生 dll 无法运行 -->
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+        <SelfContained>true</SelfContained>
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+        <RootNamespace>HttpRequestWpf</RootNamespace>
+        <AssemblyName>httpRequest-wpf</AssemblyName>
+    </PropertyGroup>
+
+    <!-- 排除图标生成工具子项目，避免其源码被主项目编译 -->
+    <ItemGroup>
+        <Compile Remove="gen_icon_tool\**"/>
+        <EmbeddedResource Remove="gen_icon_tool\**"/>
+        <None Remove="gen_icon_tool\**"/>
+        <Page Remove="gen_icon_tool\**"/>
+    </ItemGroup>
+
+    <!-- 窗口 Icon 引用需要把 ico 作为资源打包，否则启动时报找不到资源 -->
+    <ItemGroup>
+        <Resource Include="app.ico"/>
+    </ItemGroup>
+
+</Project>

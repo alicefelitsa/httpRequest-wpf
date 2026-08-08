@@ -1,0 +1,50 @@
+## .NET / Visual Studio 构建产物
+bin/
+obj/
+publish/
+Release/
+
+## 用户特定文件
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+## JetBrains Rider
+.idea/
+
+## NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+## 构建与测试结果
+TestResults/
+*.VisualState.xml
+coverage*.json
+coverage*.xml
+coverage*.info
+
+## 日志与临时文件
+*.log
+*.tmp
+*.tmp_proj
+*.tlog
+*.pdb
+*.pgc
+*.pgd
+*.rsp
+*.cache
+*.ilk
+
+## 发布产生的单文件/捆绑包
+*.exe.dll
+*.bundle
+
+## Windows 系统文件
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/

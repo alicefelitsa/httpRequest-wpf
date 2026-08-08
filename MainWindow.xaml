@@ -1,0 +1,761 @@
+<Window x:Class="HttpRequestWpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HTTP 调试工具"
+        Icon="app.ico"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="微软雅黑"
+        FontSize="14"
+        Foreground="#FF2D3748"
+        Background="#FFF4F6FB"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+
+    <!-- 自定义标题栏：启用窗口边框自绘，标题栏区域可拖动 -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6"
+                      GlassFrameThickness="0,0,0,1"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+
+        <!-- ============ 配色方案 ============
+             主色：#4A6CF7（悬停 #3B5BDB / 按下 #324FC2）
+             窗口背景：#F4F6FB，卡片：#FFFFFF，卡片边框：#E4E8F0
+             主文字：#1F2430，次要文字：#6B7280，占位提示：#A0A8B8
+        -->
+
+        <!-- 卡片阴影（轻量、低透明度） -->
+        <DropShadowEffect x:Key="CardShadow" BlurRadius="14" ShadowDepth="2" Direction="270"
+                          Color="#FF1F2430" Opacity="0.06"/>
+
+        <!-- 主按钮：蓝底白字圆角，带悬停/按下/禁用反馈 -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#FF4A6CF7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="8" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF3B5BDB"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF324FC2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFB9C4F5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 次按钮：白底描边圆角，悬停时变主色 -->
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FF3A4152"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="White" BorderBrush="#FFD7DDE8"
+                                BorderThickness="1" CornerRadius="8" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFF5F7FE"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF4A6CF7"/>
+                                <Setter Property="Foreground" Value="#FF4A6CF7"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFEDF1FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 表格行内小按钮：红色文字，悬停浅红底 -->
+        <Style x:Key="DangerLinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FFEF4444"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6"
+                                Padding="10,4" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFFEF2F2"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFFDE8E8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 选项卡：选中时主色文字 + 底部圆角指示条 -->
+        <Style x:Key="FlatTabItem" TargetType="TabItem">
+            <Setter Property="Foreground" Value="#FF4A5568"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Grid x:Name="Root" Background="Transparent" Margin="0,0,6,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="2"/>
+                            </Grid.RowDefinitions>
+                            <ContentPresenter Grid.Row="0" ContentSource="Header"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="12,8"/>
+                            <Border x:Name="Indicator" Grid.Row="1" VerticalAlignment="Stretch"
+                                    Margin="10,0" Background="Transparent"
+                                    SnapsToDevicePixels="True" UseLayoutRounding="True"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#FF2D3748"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Foreground" Value="#FF4A6CF7"/>
+                                <Setter TargetName="Indicator" Property="Background" Value="#FF4A6CF7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 卡片内选项卡容器（透明背景，由外层卡片 Border 提供底色） -->
+        <Style x:Key="CardTabControl" TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Margin" Value="4,2,4,4"/>
+        </Style>
+
+        <!-- 地址栏容器：圆角描边，获得焦点时主色高亮 -->
+        <Style x:Key="UrlBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#FFD7DDE8"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="#FF4A6CF7"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 多行输入框的占位提示 -->
+        <Style x:Key="PlaceholderText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#FF98A2B3"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Margin" Value="10,8,0,0"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+        </Style>
+
+        <!-- 全局 TextBox：主色光标与选中色 -->
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="#FF2D3748"/>
+            <Setter Property="CaretBrush" Value="#FF4A6CF7"/>
+            <Setter Property="SelectionBrush" Value="#FFB9C6FB"/>
+        </Style>
+
+        <!-- 统一使用微软雅黑的输入框文本样式 -->
+        <Style x:Key="CodeFont" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="FontFamily" Value="微软雅黑"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+
+        <!-- 下拉框下拉项：圆角高亮 -->
+        <Style x:Key="ComboItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#FF2D3748"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6"
+                                Margin="4,2" Padding="10,6" SnapsToDevicePixels="True">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFEDF1FF"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF4A6CF7"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 下拉框：圆角描边 + 自绘箭头 + 圆角下拉面板 -->
+        <Style x:Key="ModernComboBox" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#FF2D3748"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ComboItemStyle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Border x:Name="Bd" Background="White" BorderBrush="#FFD7DDE8"
+                                BorderThickness="1.5" CornerRadius="8" SnapsToDevicePixels="True">
+                            <Grid>
+                                <ToggleButton Focusable="False" ClickMode="Press"
+                                              IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent"/>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <ContentPresenter Margin="14,0,28,0"
+                                                  HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                  Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                  IsHitTestVisible="False"/>
+                                <Path Data="M0,0 L4,4 L8,0" Stroke="#FF8A93A6" StrokeThickness="1.6"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      Margin="0,0,13,0" IsHitTestVisible="False"/>
+                                <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
+                                       AllowsTransparency="True" StaysOpen="False" PopupAnimation="Fade">
+                                    <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="240"
+                                            Background="White" BorderBrush="#FFD7DDE8" BorderThickness="1"
+                                            CornerRadius="8" Margin="0,4,8,8" Padding="0,4"
+                                            SnapsToDevicePixels="True">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <ItemsPresenter/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF4A6CF7"/>
+                            </Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF4A6CF7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 表格列头：浅灰底、次要文字色 -->
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#FFF7F8FC"/>
+            <Setter Property="Foreground" Value="#FF4A5568"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="BorderBrush" Value="#FFE9ECF3"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+
+        <!-- 表格单元格：去边框，选中浅蓝底；单击直接进入编辑模式 -->
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Padding="10,0" Background="{TemplateBinding Background}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#FFEDF1FF"/>
+                    <Setter Property="Foreground" Value="#FF2D3748"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 表格行：斑马纹 + 悬停/选中高亮 -->
+        <Style TargetType="DataGridRow">
+            <Setter Property="Background" Value="White"/>
+            <Style.Triggers>
+                <Trigger Property="AlternationIndex" Value="1">
+                    <Setter Property="Background" Value="#FFFAFBFD"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FFF5F7FE"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#FFEDF1FF"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 表格整体样式 -->
+        <Style x:Key="FlatDataGrid" TargetType="DataGrid">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="RowHeight" Value="32"/>
+            <Setter Property="AlternationCount" Value="2"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#FFF0F2F7"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+        </Style>
+
+        <!-- ============ 窗口标题栏按钮 ============ -->
+
+        <!-- 标题栏普通按钮（最小化/最大化） -->
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FF4A5568"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFE2E7F0"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFD5DBE6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 标题栏关闭按钮（悬停变红） -->
+        <Style x:Key="CloseCaptionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FF4A5568"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFE81123"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFF1707B"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ============ 细滚动条 ============ -->
+
+        <!-- 滚动条轨道按钮（透明，仅用于点击翻页/滚轮支撑） -->
+        <Style x:Key="SlimTrackButton" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 滚动条滑块：圆角细条，悬停/拖动时加深 -->
+        <Style x:Key="SlimScrollBarThumb" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="Bd" Background="#FFC9D1DE" CornerRadius="4" Margin="2,1"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFA9B4C6"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF93A0B4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 全局细滚动条：宽 8px、透明轨道、圆角滑块 -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="MinWidth" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True"
+                                   IsEnabled="{TemplateBinding IsMouseOver}">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand"
+                                                  Style="{StaticResource SlimTrackButton}"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand"
+                                                  Style="{StaticResource SlimTrackButton}"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SlimScrollBarThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="Height" Value="8"/>
+                    <Setter Property="MinHeight" Value="8"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ScrollBar">
+                                <Grid Background="Transparent">
+                                    <Track x:Name="PART_Track"
+                                           IsEnabled="{TemplateBinding IsMouseOver}">
+                                        <Track.DecreaseRepeatButton>
+                                            <RepeatButton Command="ScrollBar.PageLeftCommand"
+                                                          Style="{StaticResource SlimTrackButton}"/>
+                                        </Track.DecreaseRepeatButton>
+                                        <Track.IncreaseRepeatButton>
+                                            <RepeatButton Command="ScrollBar.PageRightCommand"
+                                                          Style="{StaticResource SlimTrackButton}"/>
+                                        </Track.IncreaseRepeatButton>
+                                        <Track.Thumb>
+                                            <Thumb Style="{StaticResource SlimScrollBarThumb}"/>
+                                        </Track.Thumb>
+                                    </Track>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============ 自定义窗口标题栏（整个横条可拖动窗口） ============ -->
+        <Grid Grid.Row="0">
+            <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                <Border Width="20" Height="20" CornerRadius="6" Background="#FF4A6CF7">
+                    <TextBlock Text="H" Foreground="White" FontSize="12"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="HTTP 调试工具" FontSize="14" Foreground="#FF2D3748"
+                           VerticalAlignment="Center" Margin="8,0,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <Button Width="46" Height="32" Style="{StaticResource CaptionButton}"
+                        ToolTip="最小化" Click="BtnMinimize_Click">
+                    <Path Data="M0,0 H10" StrokeThickness="1"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                </Button>
+                <Button Width="46" Height="32" Style="{StaticResource CaptionButton}"
+                        ToolTip="最大化 / 还原" Click="BtnMaximize_Click">
+                    <Grid Width="10" Height="10">
+                        <Path x:Name="pathMaxIcon" Data="M0,0 H10 V10 H0 Z" StrokeThickness="1"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                        <Path x:Name="pathRestoreIcon" Data="M2,0 H10 V8 M0,2 H8 V10 H0 Z" StrokeThickness="1"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              Visibility="Collapsed"/>
+                    </Grid>
+                </Button>
+                <Button Width="46" Height="32" Style="{StaticResource CloseCaptionButton}"
+                        ToolTip="关闭" Click="BtnClose_Click">
+                    <Path Data="M0,0 L10,10 M10,0 L0,10" StrokeThickness="1"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- 内容区：最大化时自动增加边距，避免被窗口边缘裁剪 -->
+        <Grid x:Name="ContentRoot" Grid.Row="1">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Margin" Value="12,0,12,12"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                            <Setter Property="Margin" Value="19,0,19,19"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============ 顶部：请求工具栏 ============ -->
+        <StackPanel Grid.Row="0">
+
+            <!-- 请求工具栏卡片：请求方式 + 地址栏 + 发送/清除 -->
+            <!-- 阴影放在空白背景层上（位图效果若直接作用于内容层会使文字变模糊） -->
+            <Grid>
+                <Border Background="White" CornerRadius="10" Effect="{StaticResource CardShadow}"/>
+                <Border Background="White" CornerRadius="10" BorderBrush="#FFE4E8F0" BorderThickness="1"
+                        Padding="8">
+                <DockPanel LastChildFill="True">
+                    <Button x:Name="btnClear" DockPanel.Dock="Right" Content="清除" Width="76" Height="32"
+                            Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ClearCommand}"/>
+                    <Button x:Name="btnSend" DockPanel.Dock="Right" Content="{Binding SendButtonText}"
+                            Width="84" Height="32" Margin="8,0,0,0"
+                            Style="{StaticResource PrimaryButton}"
+                            Command="{Binding SendCommand}"
+                            IsEnabled="{Binding IsNotSending}"/>
+                    <ComboBox x:Name="cboMethod" DockPanel.Dock="Left" Width="104" Height="32" FontSize="13"
+                              Style="{StaticResource ModernComboBox}"
+                              ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod}"/>
+                    <Border Style="{StaticResource UrlBorderStyle}" Margin="8,0,0,0">
+                        <Grid>
+                            <TextBox x:Name="txtUrl" BorderThickness="0" Background="Transparent"
+                                     VerticalContentAlignment="Center" Padding="10,0"
+                                     Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"
+                                     KeyDown="TxtUrl_KeyDown"/>
+                            <!-- 地址栏占位提示：输入框为空时显示 -->
+                            <TextBlock Text="请输入地址，例如：https://httpbin.org/get"
+                                       Foreground="#FF98A2B3"
+                                       IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=txtUrl}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+
+        <!-- ============ 中部：请求区 / 响应区，可拖动分隔 ============ -->
+        <Grid Grid.Row="1" Margin="0,10,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="2*" MinHeight="110"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="3*" MinHeight="110"/>
+            </Grid.RowDefinitions>
+
+            <!-- 请求区卡片（阴影在背景层，内容层保持清晰渲染） -->
+            <Grid Grid.Row="0">
+                <Border Background="White" CornerRadius="10" Effect="{StaticResource CardShadow}"/>
+                <Border Background="White" CornerRadius="10"
+                        BorderBrush="#FFE4E8F0" BorderThickness="1">
+                <TabControl Style="{StaticResource CardTabControl}">
+
+                    <!-- 请求头 -->
+                    <TabItem Header="请求头 (Headers)" Style="{StaticResource FlatTabItem}">
+                        <Grid>
+                            <TextBox x:Name="txtHeaders" Style="{StaticResource CodeFont}"
+                                     BorderThickness="0" Background="Transparent"
+                                     AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                                     Padding="6,4"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                     Text="{Binding HeadersText, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock>
+                                <Run Text="每行一个键值对，例如：Key: Value"/><LineBreak/>
+                                <Run Text="Content-Type: application/json"/><LineBreak/>
+                                <Run Text="Authorization: Bearer token123"/>
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource PlaceholderText}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=txtHeaders}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- 请求体 -->
+                    <TabItem Header="请求体 (Body)" Style="{StaticResource FlatTabItem}">
+                        <Grid>
+                            <TextBox x:Name="txtBody" Style="{StaticResource CodeFont}"
+                                     BorderThickness="0" Background="Transparent"
+                                     AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                                     Padding="6,4"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                     Text="{Binding BodyText, UpdateSourceTrigger=PropertyChanged}"
+                                     LostFocus="TxtBody_LostFocus"/>
+                            <TextBlock>
+                                <Run Text="请输入请求体内容，例如："/><LineBreak/>
+                                <Run Text='{}{"key": "value"}'/>
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource PlaceholderText}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=txtBody}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- 文件上传 -->
+                    <TabItem Header="文件上传 (Files)" Style="{StaticResource FlatTabItem}">
+                        <DockPanel Margin="4">
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,2,0,6">
+                                <Button Content="＋ 添加文件" Width="82" Height="26" FontSize="13"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Click="BtnAddFiles_Click"/>
+                                <Button Content="清空列表" Width="74" Height="26" FontSize="13" Margin="8,0,0,0"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding ClearFilesCommand}"/>
+                            </StackPanel>
+                            <DataGrid Style="{StaticResource FlatDataGrid}"
+                                      ItemsSource="{Binding UploadFiles}"
+                                      PreparingCellForEdit="DataGrid_PreparingCellForEdit">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="KEY" Width="140" MinWidth="60"
+                                                        Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <DataGridTextColumn Header="文件路径" Width="*" MinWidth="120"
+                                                        Binding="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <DataGridTextColumn Header="大小" Width="Auto" MinWidth="80" IsReadOnly="True"
+                                                        Binding="{Binding SizeText}"/>
+                                    <DataGridTemplateColumn Header="操作" Width="SizeToCells" MinWidth="80">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="删除" Style="{StaticResource DangerLinkButton}"
+                                                        Command="{Binding DataContext.RemoveFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </TabItem>
+
+                    <!-- 请求历史记录 -->
+                    <TabItem Header="请求历史记录" Style="{StaticResource FlatTabItem}">
+                        <DataGrid x:Name="dgvHistory" Margin="4"
+                                  Style="{StaticResource FlatDataGrid}"
+                                  ItemsSource="{Binding HistoryRows}"
+                                  SelectedItem="{Binding SelectedHistoryRow, Mode=TwoWay}"
+                                  IsReadOnly="True"
+                                  PreparingCellForEdit="DataGrid_PreparingCellForEdit"
+                                  KeyDown="DgvHistory_KeyDown">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="方式" Width="SizeToCells" MinWidth="70"
+                                                    Binding="{Binding Method}"/>
+                                <DataGridTextColumn Header="请求地址" Width="*" MinWidth="120"
+                                                    Binding="{Binding Url}"/>
+                                <DataGridTextColumn Header="时间" Width="SizeToCells" MinWidth="160"
+                                                    Binding="{Binding TimeText}"/>
+                                <DataGridTemplateColumn Header="操作" Width="SizeToCells" MinWidth="80">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="删除" Style="{StaticResource DangerLinkButton}"
+                                                    Command="{Binding DataContext.DeleteHistoryCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </TabItem>
+
+                </TabControl>
+                </Border>
+            </Grid>
+
+            <!-- 分隔条：直接作为外层 Grid 的子元素才能拖动调整上下行高，把手通过模板自绘 -->
+            <GridSplitter Grid.Row="1" Height="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          Background="Transparent" Cursor="SizeNS">
+                <GridSplitter.Template>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Grid Background="Transparent">
+                            <Border Width="40" Height="4" CornerRadius="2" Background="#FFD7DDE8"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </ControlTemplate>
+                </GridSplitter.Template>
+            </GridSplitter>
+
+            <!-- 响应区卡片（阴影在背景层，内容层保持清晰渲染） -->
+            <Grid Grid.Row="2">
+                <Border Background="White" CornerRadius="10" Effect="{StaticResource CardShadow}"/>
+                <Border Background="White" CornerRadius="10"
+                        BorderBrush="#FFE4E8F0" BorderThickness="1">
+                <TabControl Style="{StaticResource CardTabControl}">
+
+                    <TabItem Header="响应状态" Style="{StaticResource FlatTabItem}">
+                        <TextBox Style="{StaticResource CodeFont}"
+                                 BorderThickness="0" Background="Transparent" IsReadOnly="True"
+                                 TextWrapping="NoWrap" Padding="6,4"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 Text="{Binding ResponseStatus, Mode=OneWay}"/>
+                    </TabItem>
+
+                    <TabItem Header="响应体 (Body)" Style="{StaticResource FlatTabItem}">
+                        <TextBox x:Name="txtResponseBody" Style="{StaticResource CodeFont}"
+                                 BorderThickness="0" Background="Transparent" IsReadOnly="True"
+                                 TextWrapping="Wrap" Padding="6,4"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                 Text="{Binding ResponseBody, Mode=OneWay}"
+                                 MouseDoubleClick="TxtResponseBody_MouseDoubleClick"/>
+                    </TabItem>
+
+                </TabControl>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ============ 底部状态栏 ============ -->
+        <Border Grid.Row="2" Margin="2,8,2,0">
+            <StackPanel Orientation="Horizontal">
+                <Ellipse Width="8" Height="8" Fill="#FF22C55E" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding StatusLabel}" Foreground="#FF4A5568" FontSize="13"
+                           VerticalAlignment="Center" Margin="8,0,0,0"/>
+            </StackPanel>
+        </Border>
+        </Grid>
+    </Grid>
+</Window>
