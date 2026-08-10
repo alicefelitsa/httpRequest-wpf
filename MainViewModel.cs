@@ -272,8 +272,8 @@ public class MainViewModel : INotifyPropertyChanged
     #region 命令
 
     private ICommand? _sendCommand;
-    // 发送请求命令
-    public ICommand SendCommand => _sendCommand ??= new RelayCommand(_ => _ = SendRequestAsync());
+    // 发送请求命令（async void 模式，内部自行捕获异常）
+    public ICommand SendCommand => _sendCommand ??= new RelayCommand(_ => _ = SafeSendRequestAsync());
 
     private ICommand? _clearCommand;
     // 清除输入命令
@@ -308,6 +308,24 @@ public class MainViewModel : INotifyPropertyChanged
             SelectedMethod = AppSettings.LastMethod;
 
         RefreshHistoryList();
+    }
+
+    /// <summary>
+    /// 安全包装：捕获 SendRequestAsync 中未预期的异常，防止 async void 吞掉异常
+    /// </summary>
+    private async Task SafeSendRequestAsync()
+    {
+        try
+        {
+            await SendRequestAsync();
+        }
+        catch (Exception ex)
+        {
+            ResponseStatus = $"未预期错误：{ex.GetType().Name}\r\n{ex.Message}";
+            ResponseBody = "";
+            StatusLabel = "发生错误";
+            IsSending = false;
+        }
     }
 
     /// <summary>
@@ -390,6 +408,8 @@ public class MainViewModel : INotifyPropertyChanged
                 {
                     // 有文件时，使用 multipart/form-data
                     var multipartContent = new MultipartFormDataContent();
+                    // 跟踪打开的文件流，请求完成后统一释放
+                    var openedStreams = new List<FileStream>();
 
                     // 如果有 Body 内容，也作为表单字段添加
                     if (!string.IsNullOrEmpty(bodyText))
@@ -397,22 +417,55 @@ public class MainViewModel : INotifyPropertyChanged
 
                     // 添加文件，使用表格中用户输入的 KEY 作为字段名
                     foreach (var item in UploadFiles)
-                        try
-                        {
-                            var fileStream = File.OpenRead(item.FilePath);
-                            var fileContent = new StreamContent(fileStream);
-                            var fileName = Path.GetFileName(item.FilePath);
-                            fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
-                            var key = string.IsNullOrEmpty(item.Key) ? "file" : item.Key;
-                            multipartContent.Add(fileContent, key, fileName);
-                        }
-                        catch
-                        {
-                            StatusLabel = $"无法读取文件：{Path.GetFileName(item.FilePath)}";
-                            return;
-                        }
+                    {
+                        var fileStream = File.OpenRead(item.FilePath);
+                        openedStreams.Add(fileStream);
+                        var fileContent = new StreamContent(fileStream);
+                        var fileName = Path.GetFileName(item.FilePath);
+                        fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
+                        var key = string.IsNullOrEmpty(item.Key) ? "file" : item.Key;
+                        multipartContent.Add(fileContent, key, fileName);
+                    }
 
                     request.Content = multipartContent;
+
+                    // 发送请求并计时
+                    var sw = Stopwatch.StartNew();
+                    using var response = await _httpClient.SendAsync(request, _cancellationTokenSource.Token);
+                    sw.Stop();
+
+                    // 读取响应
+                    var responseBody = await response.Content.ReadAsStringAsync();
+
+                    // 构建状态信息
+                    var statusBuilder = new StringBuilder();
+                    statusBuilder.AppendLine($"状态码：{(int)response.StatusCode} {response.ReasonPhrase}");
+                    statusBuilder.AppendLine($"耗时：{sw.ElapsedMilliseconds} ms");
+                    statusBuilder.AppendLine();
+                    statusBuilder.AppendLine("--- 响应头 ---");
+                    foreach (var header in response.Headers)
+                        statusBuilder.AppendLine($"  {header.Key}: {string.Join(", ", header.Value)}");
+                    foreach (var header in response.Content.Headers)
+                        statusBuilder.AppendLine($"  {header.Key}: {string.Join(", ", header.Value)}");
+
+                    // 尝试格式化 JSON；超大响应体截断显示，避免占用过多内存
+                    var displayBody = TryFormatJson(responseBody);
+                    if (displayBody.Length > MaxDisplayResponseLength)
+                        displayBody = displayBody[..MaxDisplayResponseLength] +
+                                      "\r\n\r\n[响应内容过大，仅显示前 1 MB]";
+
+                    ResponseStatus = statusBuilder.ToString();
+                    ResponseBody = displayBody;
+                    StatusLabel =
+                        $"完成 | {(int)response.StatusCode} {response.ReasonPhrase} | {sw.ElapsedMilliseconds}ms | 响应大小：{responseBody.Length} 字符";
+
+                    // 保存请求历史
+                    AppSettings.AddHistory(method, url, HeadersText, bodyText);
+                    RefreshHistoryList();
+
+                    // 释放所有打开的文件流
+                    foreach (var s in openedStreams)
+                        s.Dispose();
                 }
                 else if (!string.IsNullOrEmpty(bodyText))
                 {
@@ -440,39 +493,38 @@ public class MainViewModel : INotifyPropertyChanged
                 }
             }
 
-            // 发送请求并计时
-            var sw = Stopwatch.StartNew();
-            using var response = await _httpClient.SendAsync(request, _cancellationTokenSource.Token);
-            sw.Stop();
+            // 无文件上传时，发送请求并计时
+            if (!hasFiles)
+            {
+                var sw = Stopwatch.StartNew();
+                using var response = await _httpClient.SendAsync(request, _cancellationTokenSource.Token);
+                sw.Stop();
 
-            // 读取响应
-            var responseBody = await response.Content.ReadAsStringAsync();
+                var responseBody = await response.Content.ReadAsStringAsync();
 
-            // 构建状态信息
-            var statusBuilder = new StringBuilder();
-            statusBuilder.AppendLine($"状态码：{(int)response.StatusCode} {response.ReasonPhrase}");
-            statusBuilder.AppendLine($"耗时：{sw.ElapsedMilliseconds} ms");
-            statusBuilder.AppendLine();
-            statusBuilder.AppendLine("--- 响应头 ---");
-            foreach (var header in response.Headers)
-                statusBuilder.AppendLine($"  {header.Key}: {string.Join(", ", header.Value)}");
-            foreach (var header in response.Content.Headers)
-                statusBuilder.AppendLine($"  {header.Key}: {string.Join(", ", header.Value)}");
+                var statusBuilder = new StringBuilder();
+                statusBuilder.AppendLine($"状态码：{(int)response.StatusCode} {response.ReasonPhrase}");
+                statusBuilder.AppendLine($"耗时：{sw.ElapsedMilliseconds} ms");
+                statusBuilder.AppendLine();
+                statusBuilder.AppendLine("--- 响应头 ---");
+                foreach (var header in response.Headers)
+                    statusBuilder.AppendLine($"  {header.Key}: {string.Join(", ", header.Value)}");
+                foreach (var header in response.Content.Headers)
+                    statusBuilder.AppendLine($"  {header.Key}: {string.Join(", ", header.Value)}");
 
-            // 尝试格式化 JSON；超大响应体截断显示，避免占用过多内存
-            var displayBody = TryFormatJson(responseBody);
-            if (displayBody.Length > MaxDisplayResponseLength)
-                displayBody = displayBody[..MaxDisplayResponseLength] +
-                              "\r\n\r\n[响应内容过大，仅显示前 1 MB]";
+                var displayBody = TryFormatJson(responseBody);
+                if (displayBody.Length > MaxDisplayResponseLength)
+                    displayBody = displayBody[..MaxDisplayResponseLength] +
+                                  "\r\n\r\n[响应内容过大，仅显示前 1 MB]";
 
-            ResponseStatus = statusBuilder.ToString();
-            ResponseBody = displayBody;
-            StatusLabel =
-                $"完成 | {(int)response.StatusCode} {response.ReasonPhrase} | {sw.ElapsedMilliseconds}ms | 响应大小：{responseBody.Length} 字符";
+                ResponseStatus = statusBuilder.ToString();
+                ResponseBody = displayBody;
+                StatusLabel =
+                    $"完成 | {(int)response.StatusCode} {response.ReasonPhrase} | {sw.ElapsedMilliseconds}ms | 响应大小：{responseBody.Length} 字符";
 
-            // 保存请求历史
-            AppSettings.AddHistory(method, url, HeadersText, bodyText);
-            RefreshHistoryList();
+                AppSettings.AddHistory(method, url, HeadersText, bodyText);
+                RefreshHistoryList();
+            }
         }
         catch (TaskCanceledException)
         {
@@ -605,11 +657,15 @@ public class MainViewModel : INotifyPropertyChanged
 }
 
 /// <summary>
-/// 历史记录表格的一行（包装持久化数据项）
+/// 历史记录表格的一行（包装持久化数据项，支持属性变更通知）
 /// </summary>
-public class HistoryRow
+public class HistoryRow : INotifyPropertyChanged
 {
     public HistoryRow(RequestHistoryItem item) => Item = item;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
     // 底层持久化数据项
     public RequestHistoryItem Item { get; }
@@ -666,7 +722,7 @@ public class FileUploadRow : INotifyPropertyChanged
         }
     }
 
-    public FileUploadRow() => UpdateSize();
+    public FileUploadRow() { }
 
     /// <summary>
     /// 根据文件路径刷新文件大小显示

@@ -147,6 +147,11 @@
             <Setter Property="Margin" Value="4,2,4,4"/>
         </Style>
 
+        <!-- 地址栏输入框文本颜色 -->
+        <Style x:Key="UrlTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Foreground" Value="#FF2D3748"/>
+        </Style>
+
         <!-- 地址栏容器：圆角描边，获得焦点时主色高亮 -->
         <Style x:Key="UrlBorderStyle" TargetType="Border">
             <Setter Property="Background" Value="White"/>
@@ -170,7 +175,7 @@
 
         <!-- 全局 TextBox：主色光标与选中色 -->
         <Style TargetType="TextBox">
-            <Setter Property="Foreground" Value="#FF2D3748"/>
+            <Setter Property="Foreground" Value="#FF3A4152"/>
             <Setter Property="CaretBrush" Value="#FF4A6CF7"/>
             <Setter Property="SelectionBrush" Value="#FFB9C6FB"/>
         </Style>
@@ -307,6 +312,7 @@
 
         <!-- 表格整体样式 -->
         <Style x:Key="FlatDataGrid" TargetType="DataGrid">
+            <Setter Property="Foreground" Value="#FF3A4152"/>
             <Setter Property="Background" Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="RowHeight" Value="32"/>
@@ -545,7 +551,7 @@
                               ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod}"/>
                     <Border Style="{StaticResource UrlBorderStyle}" Margin="8,0,0,0">
                         <Grid>
-                            <TextBox x:Name="txtUrl" BorderThickness="0" Background="Transparent"
+                            <TextBox x:Name="txtUrl" Style="{StaticResource UrlTextBox}" BorderThickness="0" Background="Transparent"
                                      VerticalContentAlignment="Center" Padding="10,0"
                                      Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"
                                      KeyDown="TxtUrl_KeyDown"/>

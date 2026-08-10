@@ -153,22 +153,29 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// 表格进入单元格编辑前：取消编辑框默认的“聚焦全选”，直接把光标放到文本末尾
+    /// 表格进入单元格编辑前：取消编辑框默认的"聚焦全选"，直接把光标放到文本末尾
     /// </summary>
     private void DataGrid_PreparingCellForEdit(object sender, DataGridPreparingCellForEditEventArgs e)
     {
         if (e.EditingElement is not TextBox textBox) return;
-
-        // 编辑框获得焦点时 DataGrid 会默认全选，在选中发生后立即取消选中并移动光标到末尾
-        textBox.GotFocus += (_, _) => PlaceCaretAtEnd();
-
+    
+        // 使用局部函数 + 弱引用模式，避免每次编辑都累积 GotFocus 处理器
+        void OnGotFocus(object? s, RoutedEventArgs args)
+        {
+            PlaceCaretAtEnd();
+            // 触发一次后立即移除，防止重复注册
+            textBox.GotFocus -= OnGotFocus;
+        }
+    
+        textBox.GotFocus += OnGotFocus;
+    
         // 兼容编辑框已聚焦的情况：异步再检查一次，若仍处于全选状态则修正
         textBox.Dispatcher.BeginInvoke(new Action(() =>
         {
             if (textBox.SelectionLength > 0)
                 PlaceCaretAtEnd();
         }), System.Windows.Threading.DispatcherPriority.Background);
-
+    
         void PlaceCaretAtEnd()
         {
             var end = textBox.Text?.Length ?? 0;
