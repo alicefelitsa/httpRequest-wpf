@@ -17,6 +17,12 @@
         <AssemblyName>httpRequest-wpf</AssemblyName>
     </PropertyGroup>
 
+    <!-- Release 发布时不生成 PDB 调试符号文件 -->
+    <PropertyGroup Condition="'$(Configuration)'=='Release'">
+        <DebugType>none</DebugType>
+        <DebugSymbols>false</DebugSymbols>
+    </PropertyGroup>
+
     <!-- 排除图标生成工具子项目，避免其源码被主项目编译 -->
     <ItemGroup>
         <Compile Remove="gen_icon_tool\**"/>

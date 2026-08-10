@@ -149,7 +149,7 @@
 
         <!-- 地址栏输入框文本颜色 -->
         <Style x:Key="UrlTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="Foreground" Value="#FF2D3748"/>
+            <Setter Property="Foreground" Value="#FF1F2430"/>
         </Style>
 
         <!-- 地址栏容器：圆角描边，获得焦点时主色高亮 -->
@@ -212,7 +212,7 @@
 
         <!-- 下拉框：圆角描边 + 自绘箭头 + 圆角下拉面板 -->
         <Style x:Key="ModernComboBox" TargetType="ComboBox">
-            <Setter Property="Foreground" Value="#FF2D3748"/>
+            <Setter Property="Foreground" Value="#FF1F2430"/>
             <Setter Property="ItemContainerStyle" Value="{StaticResource ComboItemStyle}"/>
             <Setter Property="Template">
                 <Setter.Value>
