@@ -1,0 +1,118 @@
+<Window x:Class="HttpRequestWpf.ImportCurlWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="导入 cURL 命令"
+        Width="680" Height="460"
+        MinWidth="480" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="微软雅黑"
+        FontSize="14"
+        Foreground="#FF2D3748"
+        Background="#FFF4F6FB"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+
+    <Window.Resources>
+
+        <!-- 主按钮：蓝底白字圆角，带悬停/按下反馈（与主窗口一致） -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#FF4A6CF7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="8" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF3B5BDB"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF324FC2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 次按钮：白底描边圆角，悬停时变主色（与主窗口一致） -->
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FF3A4152"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="White" BorderBrush="#FFD7DDE8"
+                                BorderThickness="1" CornerRadius="8" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFF5F7FE"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF4A6CF7"/>
+                                <Setter Property="Foreground" Value="#FF4A6CF7"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFEDF1FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 输入框：主色光标与选中色（与主窗口一致） -->
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="#FF1F2430"/>
+            <Setter Property="CaretBrush" Value="#FF4A6CF7"/>
+            <Setter Property="SelectionBrush" Value="#FFB9C6FB"/>
+        </Style>
+
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#FF6B7280" FontSize="13"
+                   Text="粘贴从浏览器开发者工具或其他工具复制的 cURL 命令，将自动识别请求方式、地址、请求头、请求体与上传文件。"/>
+
+        <!-- 粘贴区：圆角描边输入框 + 占位提示 -->
+        <Grid Grid.Row="1" Margin="0,10,0,0">
+            <TextBox x:Name="txtCurl" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                     Background="White" BorderBrush="#FFD7DDE8" BorderThickness="1.5"
+                     Padding="8,6" FontSize="13" VerticalContentAlignment="Top"/>
+            <TextBlock Text='例如：curl -X POST "https://example.com/api" -H "Content-Type: application/json" --data-raw "{"key": "value"}"'
+                       Foreground="#FF98A2B3" FontSize="13"
+                       IsHitTestVisible="False" Margin="10,8,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=txtCurl}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="取消" Width="76" Height="32" Style="{StaticResource SecondaryButton}"
+                    IsCancel="True"/>
+            <Button Content="导入" Width="76" Height="32" Margin="8,0,0,0"
+                    Style="{StaticResource PrimaryButton}" IsDefault="True"
+                    Click="BtnImport_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

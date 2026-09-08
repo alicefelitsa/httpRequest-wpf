@@ -54,8 +54,11 @@ public class MainViewModel : INotifyPropertyChanged
 
     #region 请求表单属性
 
-    // 请求方式下拉选项
-    public IReadOnlyList<string> Methods { get; } = new[] { "GET", "POST", "PUT", "DELETE", "PATCH" };
+    // 请求方式下拉选项（导入 cURL 时若出现新方式会自动追加）
+    public System.Collections.ObjectModel.ObservableCollection<string> Methods { get; } = new()
+    {
+        "GET", "POST", "PUT", "DELETE", "PATCH"
+    };
 
     private string _selectedMethod = "GET";
     // 当前选择的请求方式
@@ -274,10 +277,6 @@ public class MainViewModel : INotifyPropertyChanged
     private ICommand? _sendCommand;
     // 发送请求命令（async void 模式，内部自行捕获异常）
     public ICommand SendCommand => _sendCommand ??= new RelayCommand(_ => _ = SafeSendRequestAsync());
-
-    private ICommand? _clearCommand;
-    // 清除输入命令
-    public ICommand ClearCommand => _clearCommand ??= new RelayCommand(_ => ClearForm());
 
     private ICommand? _clearFilesCommand;
     // 清空文件列表命令
@@ -570,32 +569,32 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 清除当前的请求地址、方式、请求头和请求参数（如果在发送过程中，则取消请求）
+    /// 解析 cURL 命令并回填到请求表单（类似 Postman 的 Import）
     /// </summary>
-    public void ClearForm()
+    public void ImportCurl(string curlText)
     {
-        // 如果正在发送请求，先取消
-        if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
+        var result = CurlParser.TryParse(curlText, out var error);
+        if (result == null)
         {
-            _cancellationTokenSource.Cancel();
-            StatusLabel = "已取消请求";
+            MessageBox.Show(error, "导入失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
 
-        // 清空所有输入框
-        Url = "";
-        SelectedMethod = "GET";
-        HeadersText = "";
-        BodyText = "";
+        // 回填请求方式（下拉框没有的方式自动追加，如 HEAD/OPTIONS）
+        if (!Methods.Contains(result.Method)) Methods.Add(result.Method);
+        SelectedMethod = result.Method;
+        Url = result.Url;
+        HeadersText = string.Join(Environment.NewLine, result.Headers.Select(h => $"{h.Key}: {h.Value}"));
+        BodyText = TryFormatJson(result.Body);
 
-        // 清除保存的记录
-        AppSettings.LastUrl = "";
-        AppSettings.LastMethod = "GET";
-        AppSettings.LastHeaders = "";
-        AppSettings.LastBody = "";
-        AppSettings.Save();
+        // 回填文件上传列表（-F key=@路径）
+        UploadFiles.Clear();
+        foreach (var file in result.Files)
+            UploadFiles.Add(new FileUploadRow { Key = file.Key, FilePath = file.FilePath });
 
-        // 显示提示
-        StatusLabel = "已清除所有请求信息";
+        StatusLabel = result.Files.Count > 0
+            ? $"已从 cURL 命令导入（含 {result.Files.Count} 个上传文件）"
+            : "已从 cURL 命令导入";
     }
 
     /// <summary>

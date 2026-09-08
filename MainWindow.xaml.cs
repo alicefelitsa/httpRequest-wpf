@@ -96,6 +96,17 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// 导入按钮：打开 cURL 粘贴窗口，确认后解析并回填表单
+    /// </summary>
+    private void BtnImport_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ImportCurlWindow { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        _viewModel.ImportCurl(dialog.CurlText);
+    }
+
+    /// <summary>
     /// 添加文件到上传列表
     /// </summary>
     private void BtnAddFiles_Click(object sender, RoutedEventArgs e)

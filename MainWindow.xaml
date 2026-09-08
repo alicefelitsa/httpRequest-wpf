@@ -531,16 +531,17 @@
         <!-- ============ 顶部：请求工具栏 ============ -->
         <StackPanel Grid.Row="0">
 
-            <!-- 请求工具栏卡片：请求方式 + 地址栏 + 发送/清除 -->
+            <!-- 请求工具栏卡片：请求方式 + 地址栏 + 发送/导入 -->
             <!-- 阴影放在空白背景层上（位图效果若直接作用于内容层会使文字变模糊） -->
             <Grid>
                 <Border Background="White" CornerRadius="10" Effect="{StaticResource CardShadow}"/>
                 <Border Background="White" CornerRadius="10" BorderBrush="#FFE4E8F0" BorderThickness="1"
                         Padding="8">
                 <DockPanel LastChildFill="True">
-                    <Button x:Name="btnClear" DockPanel.Dock="Right" Content="清除" Width="76" Height="32"
+                    <Button x:Name="btnImport" DockPanel.Dock="Right" Content="导入" Width="76" Height="32"
                             Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
-                            Command="{Binding ClearCommand}"/>
+                            ToolTip="粘贴 cURL 命令，自动识别并填充请求方式、地址、请求头与请求体"
+                            Click="BtnImport_Click"/>
                     <Button x:Name="btnSend" DockPanel.Dock="Right" Content="{Binding SendButtonText}"
                             Width="84" Height="32" Margin="8,0,0,0"
                             Style="{StaticResource PrimaryButton}"
